@@ -642,8 +642,10 @@
     </div>
     <div class="header-actions">
       <button class="btn-icon" onclick="toggleView()" id="viewToggle" title="Cambia vista">☰</button>
-      <button class="btn-icon" onclick="exportData()" title="Esporta">↓</button>
+      <button class="btn-icon" onclick="triggerImport()" title="Importa scheda da Claude">↑</button>
+      <button class="btn-icon" onclick="exportData()" title="Esporta collezione">↓</button>
     </div>
+    <input type="file" id="importInput" accept=".json" onchange="importPipe(event)" style="display:none">
   </div>
 </div>
 
@@ -1296,6 +1298,48 @@ function exportData() {
   a.href = url; a.download = 'PICOS_pipe_' + new Date().toISOString().slice(0,10) + '.json';
   a.click();
   showToast('Dati esportati ✓');
+}
+
+function triggerImport() {
+  document.getElementById('importInput').value = '';
+  document.getElementById('importInput').click();
+}
+
+function importPipe(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      const incoming = Array.isArray(data) ? data : [data];
+      let aggiunte = 0;
+      let aggiornate = 0;
+      incoming.forEach(p => {
+        if (!p.nome && !p.marca) return;
+        if (!p.id) p.id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+        p.importato = new Date().toISOString();
+        const existing = pipes.findIndex(x => x.id === p.id);
+        if (existing >= 0) {
+          pipes[existing] = p;
+          aggiornate++;
+        } else {
+          pipes.unshift(p);
+          aggiunte++;
+        }
+      });
+      save();
+      renderAll();
+      const ag = aggiunte, up = aggiornate;
+      const msg = ag > 0 && up > 0 ? ag + ' aggiunta, ' + up + ' aggiornata ✓'
+        : ag > 0 ? ag + ' pipa' + (ag>1?'e':'') + ' aggiunta' + (ag>1?'e':'') + ' ✓'
+        : up + ' pipa' + (up>1?'e':'') + ' aggiornata' + (up>1?'e':'') + ' ✓';
+      showToast(msg);
+    } catch(err) {
+      showToast('File non valido — riprova');
+    }
+  };
+  reader.readAsText(file);
 }
 
 function toggleView() {
