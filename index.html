@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PICOS">
+<meta name="theme-color" content="#0f0d0a">
+<title>PICOS — Pipe</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='115' fill='%230f0d0a'/%3E%3Ccircle cx='256' cy='256' r='200' fill='%231a1610'/%3E%3Ctext x='256' y='310' text-anchor='middle' font-size='180' font-family='Georgia,serif' fill='%23c8943a'%3E🪵%3C/text%3E%3Ctext x='256' y='420' text-anchor='middle' font-size='52' font-family='Georgia,serif' letter-spacing='8' fill='%23c8943a'%3EPICOS%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Josefin+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0d0a;
+    --surface: #1a1610;
+    --card: #221e17;
+    --border: #3a3228;
+    --accent: #c8943a;
+    --accent-dim: #8a6125;
+    --accent-glow: rgba(200,148,58,0.15);
+    --text: #e8dfd0;
+    --text-dim: #8a7e70;
+    --text-muted: #5a5048;
+    --danger: #c04040;
+    --success: #5a9a6a;
+    --font-display: 'Cormorant Garamond', serif;
+    --font-body: 'Josefin Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(15,13,10,0.92);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+  }
+  .logo {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+  }
+  .logo-main {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 300;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .logo-sub {
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .header-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .btn-icon {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text-dim);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 16px;
+  }
+  .btn-icon:hover, .btn-icon:active { border-color: var(--accent); color: var(--accent); }
+
+  /* NAV TABS */
+  .nav-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    padding: 12px 16px;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: flex;
+    gap: 1px;
+    padding: 16px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .stats-bar::-webkit-scrollbar { display: none; }
+  .stat-pill {
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 70px;
+  }
+  .stat-num {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 300;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 8px;
+    letter-spacing: 0.15em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  /* SEARCH & FILTER */
+  .search-area {
+    padding: 0 20px 12px;
+    display: flex;
+    gap: 8px;
+  }
+  .search-input {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input::placeholder { color: var(--text-muted); }
+  .search-input:focus { border-color: var(--accent-dim); }
+  .btn-filter {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+  .btn-filter.active { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+  /* FILTER CHIPS */
+  .filter-chips {
+    display: flex;
+    gap: 6px;
+    padding: 0 20px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filter-chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .chip.active { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+  /* PIPE GRID */
+  .pipe-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 0 20px 100px;
+  }
+  .pipe-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    animation: fadeUp 0.4s ease both;
+  }
+  .pipe-card:active { transform: scale(0.97); border-color: var(--accent-dim); }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .pipe-card-img {
+    width: 100%;
+    aspect-ratio: 4/3;
+    object-fit: cover;
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 28px;
+  }
+  .pipe-card-img img { width: 100%; height: 100%; object-fit: cover; }
+  .pipe-card-body { padding: 10px 10px 12px; }
+  .pipe-card-name {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .pipe-card-sub {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .pipe-card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag {
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid;
+  }
+  .tag-forma { border-color: #5a7a9a; color: #7aaac0; background: rgba(90,122,154,0.1); }
+  .tag-materiale { border-color: #7a6a4a; color: #b09a72; background: rgba(122,106,74,0.1); }
+  .tag-taglia { border-color: #4a7a5a; color: #7ab08a; background: rgba(74,122,90,0.1); }
+  .tag-stato-attiva { border-color: #5a9a6a; color: #7ab08a; background: rgba(90,154,106,0.1); }
+  .tag-stato-riposo { border-color: #8a7a4a; color: #c0aa72; background: rgba(138,122,74,0.1); }
+  .tag-stato-restauro { border-color: #9a5a5a; color: #c08080; background: rgba(154,90,90,0.1); }
+
+  .pipe-card-rating {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: rgba(15,13,10,0.85);
+    border: 1px solid var(--accent-dim);
+    border-radius: 10px;
+    padding: 2px 7px;
+    font-family: var(--font-display);
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+  .empty-state-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 300;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+  .empty-state-text { font-size: 11px; letter-spacing: 0.05em; line-height: 1.6; }
+
+  /* FAB */
+  .fab {
+    position: fixed;
+    bottom: 28px; right: 24px;
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    font-size: 26px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 24px rgba(200,148,58,0.35);
+    transition: all 0.25s;
+    z-index: 50;
+  }
+  .fab:active { transform: scale(0.93); box-shadow: 0 2px 12px rgba(200,148,58,0.2); }
+
+  /* MODAL OVERLAY */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    display: flex;
+    align-items: flex-end;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    width: 100%;
+    max-height: 92vh;
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    border-top: 1px solid var(--border);
+    overflow-y: auto;
+    transform: translateY(30px);
+    transition: transform 0.3s;
+    padding-bottom: env(safe-area-inset-bottom, 20px);
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-handle {
+    width: 36px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 14px auto 0;
+  }
+  .modal-header {
+    padding: 16px 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    color: var(--text);
+  }
+  .modal-close {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .modal-body { padding: 20px; }
+
+  /* FORM */
+  .form-section {
+    margin-bottom: 20px;
+  }
+  .form-section-title {
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .form-row { display: flex; gap: 10px; margin-bottom: 10px; }
+  .form-group { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); }
+  .form-input, .form-select, .form-textarea {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent-dim); }
+  .form-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a7e70' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  .form-select option { background: var(--surface); }
+  .form-textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+  /* PHOTO UPLOAD */
+  .photo-upload {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    aspect-ratio: 4/3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .photo-upload:active { border-color: var(--accent); }
+  .photo-upload-icon { font-size: 32px; color: var(--text-muted); margin-bottom: 8px; }
+  .photo-upload-text { font-size: 10px; letter-spacing: 0.1em; color: var(--text-muted); text-transform: uppercase; }
+  .photo-upload img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .photo-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  /* RATING STARS */
+  .rating-group { display: flex; gap: 8px; }
+  .rating-star { font-size: 22px; cursor: pointer; color: var(--text-muted); transition: color 0.15s; }
+  .rating-star.active { color: var(--accent); }
+
+  /* BUTTON */
+  .btn-primary {
+    width: 100%;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    font-family: var(--font-body);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .btn-primary:active { transform: scale(0.98); opacity: 0.9; }
+  .btn-secondary {
+    width: 100%;
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-family: var(--font-body);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 6px;
+  }
+
+  /* DETAIL MODAL */
+  .detail-photo {
+    width: 100%;
+    aspect-ratio: 16/9;
+    object-fit: cover;
+    background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px; color: var(--text-muted);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .detail-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .detail-name {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .detail-brand {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+  .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .detail-cell {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .detail-cell-label { font-size: 8px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+  .detail-cell-value { font-family: var(--font-display); font-size: 16px; color: var(--text); }
+  .detail-notes {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+  .detail-actions { display: flex; gap: 8px; }
+  .btn-edit {
+    flex: 1;
+    background: var(--accent-glow);
+    border: 1px solid var(--accent-dim);
+    border-radius: 10px;
+    padding: 12px;
+    color: var(--accent);
+    font-family: var(--font-body);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .btn-delete {
+    background: rgba(192,64,64,0.1);
+    border: 1px solid rgba(192,64,64,0.3);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--card);
+    border: 1px solid var(--accent-dim);
+    border-radius: 20px;
+    padding: 10px 20px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    z-index: 500;
+    opacity: 0;
+    transition: all 0.3s;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* AI ANALYZE BUTTON */
+  .btn-ai {
+    width: 100%;
+    background: linear-gradient(135deg, rgba(200,148,58,0.15), rgba(200,148,58,0.05));
+    border: 1px solid var(--accent-dim);
+    border-radius: 10px;
+    padding: 12px;
+    color: var(--accent);
+    font-family: var(--font-body);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .btn-ai:active { opacity: 0.8; }
+  .ai-spinner {
+    width: 14px; height: 14px;
+    border: 2px solid var(--accent-dim);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .section-divider {
+    text-align: center;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 14px 0;
+    position: relative;
+  }
+  .section-divider::before, .section-divider::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 30%;
+    height: 1px;
+    background: var(--border);
+  }
+  .section-divider::before { left: 0; }
+  .section-divider::after { right: 0; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-main">PICOS</span>
+      <span class="logo-sub">Pipe Collection</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" onclick="toggleView()" id="viewToggle" title="Cambia vista">☰</button>
+      <button class="btn-icon" onclick="exportData()" title="Esporta">↓</button>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav-tabs">
+  <div class="nav-tab active" onclick="switchTab('pipe')">🪵 Pipe</div>
+  <div class="nav-tab" onclick="switchTab('tabacchi')">🌿 Tabacchi</div>
+  <div class="nav-tab" onclick="switchTab('abbinamenti')">✦ Abbinamenti</div>
+  <div class="nav-tab" onclick="switchTab('sessioni')">📓 Sessioni</div>
+</div>
+
+<!-- STATS -->
+<div class="stats-bar" id="statsBar"></div>
+
+<!-- SEARCH -->
+<div class="search-area">
+  <input class="search-input" type="search" placeholder="Cerca per nome, marca, forma…" id="searchInput" oninput="filterPipe()">
+  <button class="btn-filter" id="filterBtn" onclick="toggleFilters()">⚙</button>
+</div>
+
+<!-- FILTER CHIPS -->
+<div class="filter-chips" id="filterChips" style="display:none">
+  <button class="chip active" onclick="setFilter('all',this)">Tutte</button>
+  <button class="chip" onclick="setFilter('stato:Attiva',this)">Attive</button>
+  <button class="chip" onclick="setFilter('stato:Riposo',this)">In riposo</button>
+  <button class="chip" onclick="setFilter('stato:Restauro',this)">Da restaurare</button>
+  <button class="chip" onclick="setFilter('taglia:S',this)">Small</button>
+  <button class="chip" onclick="setFilter('taglia:M',this)">Medium</button>
+  <button class="chip" onclick="setFilter('taglia:L',this)">Large</button>
+  <button class="chip" onclick="setFilter('taglia:XL',this)">XL</button>
+  <button class="chip" onclick="setFilter('materiale:Briar',this)">Briar</button>
+  <button class="chip" onclick="setFilter('materiale:Meerschaum',this)">Meerschaum</button>
+  <button class="chip" onclick="setFilter('materiale:Corncob',this)">Corncob</button>
+</div>
+
+<!-- GRID -->
+<div class="pipe-grid" id="pipeGrid"></div>
+
+<!-- FAB -->
+<button class="fab" onclick="openAddModal()">+</button>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Nuova Pipa</span>
+      <button class="modal-close" onclick="closeModal('addModal')">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- FOTO + AI -->
+      <div class="form-section">
+        <div class="form-section-title">Fotografia</div>
+        <div class="photo-upload" id="photoUpload" onclick="document.getElementById('photoInput').click()">
+          <div class="photo-upload-icon">📷</div>
+          <div class="photo-upload-text">Tocca per scattare o scegliere</div>
+          <input type="file" id="photoInput" accept="image/*" onchange="handlePhoto(event)" style="display:none">
+        </div>
+
+        <div style="margin-top:12px">
+          <button class="btn-ai" id="aiBtn" onclick="analyzeWithAI()">
+            <div class="ai-spinner" id="aiSpinner"></div>
+            <span id="aiBtnText">✦ Analizza con Claude</span>
+          </button>
+          <div class="section-divider">oppure compila manualmente</div>
+        </div>
+      </div>
+
+      <!-- IDENTITÀ -->
+      <div class="form-section">
+        <div class="form-section-title">Identità</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nome / Soprannome</label>
+            <input class="form-input" id="f_nome" placeholder="es. La Nera di Natale">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Marca</label>
+            <input class="form-input" id="f_marca" placeholder="es. Savinelli, Peterson…">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Modello / Serie</label>
+            <input class="form-input" id="f_modello" placeholder="es. Autograph n.3">
+          </div>
+        </div>
+      </div>
+
+      <!-- CARATTERISTICHE -->
+      <div class="form-section">
+        <div class="form-section-title">Caratteristiche</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Forma</label>
+            <select class="form-select" id="f_forma">
+              <option value="">— Seleziona —</option>
+              <option>Billiard</option>
+              <option>Dublin</option>
+              <option>Apple</option>
+              <option>Bulldog</option>
+              <option>Bent</option>
+              <option>Calabash</option>
+              <option>Churchwarden</option>
+              <option>Canadian</option>
+              <option>Poker</option>
+              <option>Liverpool</option>
+              <option>Volcano</option>
+              <option>Freehand</option>
+              <option>Altra</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Materiale</label>
+            <select class="form-select" id="f_materiale">
+              <option value="">— Seleziona —</option>
+              <option>Briar</option>
+              <option>Meerschaum</option>
+              <option>Corncob</option>
+              <option>Argilla</option>
+              <option>Altro</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Finitura</label>
+            <select class="form-select" id="f_finitura">
+              <option value="">— Seleziona —</option>
+              <option>Liscia</option>
+              <option>Sabbiata</option>
+              <option>Rusticated</option>
+              <option>Naturale</option>
+              <option>Colorata</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Taglia</label>
+            <select class="form-select" id="f_taglia">
+              <option value="">— Seleziona —</option>
+              <option value="S">S — Small</option>
+              <option value="M">M — Regular</option>
+              <option value="L">L — Large</option>
+              <option value="XL">XL — Oversize</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATO E STORIA -->
+      <div class="form-section">
+        <div class="form-section-title">Stato & Storia</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Stato</label>
+            <select class="form-select" id="f_stato">
+              <option value="Attiva">Attiva</option>
+              <option value="Riposo">In riposo</option>
+              <option value="Restauro">Da restaurare</option>
+              <option value="Vetrina">Solo vetrina</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Anno acquisto</label>
+            <input class="form-input" id="f_anno" type="number" placeholder="2024" min="1900" max="2099">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Provenienza</label>
+            <input class="form-input" id="f_provenienza" placeholder="es. Tabaccheria Moretti, online…">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Prezzo (€)</label>
+            <input class="form-input" id="f_prezzo" type="number" placeholder="0">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Valutazione personale</label>
+            <div class="rating-group" id="ratingStars">
+              <span class="rating-star" onclick="setRating(1)">★</span>
+              <span class="rating-star" onclick="setRating(2)">★</span>
+              <span class="rating-star" onclick="setRating(3)">★</span>
+              <span class="rating-star" onclick="setRating(4)">★</span>
+              <span class="rating-star" onclick="setRating(5)">★</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NOTE -->
+      <div class="form-section">
+        <div class="form-section-title">Note & Carattere</div>
+        <textarea class="form-textarea" id="f_note" placeholder="Impressioni, provenienza, storia, particolarità…"></textarea>
+      </div>
+
+      <button class="btn-primary" onclick="savePipe()">Salva nella Collezione</button>
+      <button class="btn-secondary" id="deleteBtn" onclick="deletePipe()" style="display:none; color: var(--danger); border-color: rgba(192,64,64,0.3);">Elimina pipa</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title">Scheda Pipa</span>
+      <button class="modal-close" onclick="closeModal('detailModal')">✕</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  DATA LAYER
+// ═══════════════════════════════════════════
+let pipes = [];
+let currentFilter = 'all';
+let currentEditId = null;
+let currentRating = 0;
+let photoData = null;
+
+const STORAGE_KEY = 'picos_pipes_v1';
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    pipes = raw ? JSON.parse(raw) : getSampleData();
+  } catch(e) { pipes = getSampleData(); }
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(pipes));
+}
+
+function getSampleData() {
+  return [
+    {
+      id: 'demo1',
+      nome: 'La Vecchia Brier',
+      marca: 'Savinelli',
+      modello: 'Autograph',
+      forma: 'Billiard',
+      materiale: 'Briar',
+      finitura: 'Liscia',
+      taglia: 'M',
+      stato: 'Attiva',
+      anno: 2019,
+      provenienza: 'Tabaccheria centro',
+      prezzo: 180,
+      rating: 5,
+      note: 'Prima pipa importante della collezione. Affumicatura eccellente dopo il rodaggio con burley.',
+      foto: null,
+      creato: new Date().toISOString()
+    },
+    {
+      id: 'demo2',
+      nome: 'La Bianca',
+      marca: 'Peterson',
+      modello: 'System Standard',
+      forma: 'Bent',
+      materiale: 'Meerschaum',
+      finitura: 'Naturale',
+      taglia: 'M',
+      stato: 'Riposo',
+      anno: 2021,
+      provenienza: 'Online',
+      prezzo: 220,
+      rating: 4,
+      note: 'Meerschaum schiuma molto bene. Da tenere a riposo dopo ogni sessione.',
+      foto: null,
+      creato: new Date().toISOString()
+    }
+  ];
+}
+
+// ═══════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════
+function renderAll() {
+  renderStats();
+  renderGrid();
+}
+
+function renderStats() {
+  const total = pipes.length;
+  const attive = pipes.filter(p => p.stato === 'Attiva').length;
+  const brands = [...new Set(pipes.map(p => p.marca).filter(Boolean))].length;
+  const valore = pipes.reduce((sum, p) => sum + (parseFloat(p.prezzo)||0), 0);
+
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-pill"><span class="stat-num">${total}</span><span class="stat-label">Pipe</span></div>
+    <div class="stat-pill"><span class="stat-num">${attive}</span><span class="stat-label">Attive</span></div>
+    <div class="stat-pill"><span class="stat-num">${brands}</span><span class="stat-label">Marche</span></div>
+    <div class="stat-pill"><span class="stat-num">€${valore>999?(valore/1000).toFixed(1)+'k':valore}</span><span class="stat-label">Valore</span></div>
+  `;
+}
+
+function renderGrid() {
+  const query = document.getElementById('searchInput').value.toLowerCase();
+  let filtered = pipes.filter(p => {
+    const matchSearch = !query || 
+      (p.nome||'').toLowerCase().includes(query) ||
+      (p.marca||'').toLowerCase().includes(query) ||
+      (p.forma||'').toLowerCase().includes(query) ||
+      (p.modello||'').toLowerCase().includes(query);
+    
+    let matchFilter = true;
+    if (currentFilter !== 'all') {
+      const [key, val] = currentFilter.split(':');
+      matchFilter = p[key] === val;
+    }
+    return matchSearch && matchFilter;
+  });
+
+  const grid = document.getElementById('pipeGrid');
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state">
+      <div class="empty-state-icon">🪵</div>
+      <div class="empty-state-title">Nessuna pipa trovata</div>
+      <div class="empty-state-text">Aggiungi la tua prima pipa<br>toccando il + in basso</div>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map((p, i) => {
+    const statoClass = p.stato === 'Attiva' ? 'tag-stato-attiva' : p.stato === 'Riposo' ? 'tag-stato-riposo' : 'tag-stato-restauro';
+    const imgEl = p.foto 
+      ? `<img src="${p.foto}" alt="${p.nome}">` 
+      : `<div style="font-size:32px;display:flex;align-items:center;justify-content:center;height:100%;background:var(--surface)">🪵</div>`;
+    const stars = p.rating ? '★'.repeat(p.rating) : '';
+    
+    return `<div class="pipe-card" style="animation-delay:${i*0.05}s" onclick="openDetail('${p.id}')">
+      <div class="pipe-card-img">${imgEl}</div>
+      ${stars ? `<div class="pipe-card-rating">${stars}</div>` : ''}
+      <div class="pipe-card-body">
+        <div class="pipe-card-name">${p.nome || p.marca || 'Pipa senza nome'}</div>
+        <div class="pipe-card-sub">${[p.marca, p.modello].filter(Boolean).join(' · ') || '—'}</div>
+        <div class="pipe-card-tags">
+          ${p.forma ? `<span class="tag tag-forma">${p.forma}</span>` : ''}
+          ${p.taglia ? `<span class="tag tag-taglia">${p.taglia}</span>` : ''}
+          ${p.stato ? `<span class="tag ${statoClass}">${p.stato}</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+//  DETAIL
+// ═══════════════════════════════════════════
+function openDetail(id) {
+  const p = pipes.find(x => x.id === id);
+  if (!p) return;
+  const statoClass = p.stato === 'Attiva' ? 'tag-stato-attiva' : p.stato === 'Riposo' ? 'tag-stato-riposo' : 'tag-stato-restauro';
+  const imgEl = p.foto 
+    ? `<img src="${p.foto}" style="width:100%;height:100%;object-fit:cover">` 
+    : `<div style="font-size:56px;display:flex;align-items:center;justify-content:center;height:100%;background:var(--surface)">🪵</div>`;
+
+  document.getElementById('detailBody').innerHTML = `
+    <div class="detail-photo">${imgEl}</div>
+    <div class="detail-name">${p.nome || p.marca || 'Pipa'}</div>
+    <div class="detail-brand">${p.marca || ''}${p.modello ? ' · ' + p.modello : ''}</div>
+    ${p.rating ? `<div style="font-size:20px;color:var(--accent);margin-bottom:12px">${'★'.repeat(p.rating)}${'☆'.repeat(5-p.rating)}</div>` : ''}
+    <div class="detail-tags">
+      ${p.forma ? `<span class="tag tag-forma">${p.forma}</span>` : ''}
+      ${p.materiale ? `<span class="tag tag-materiale">${p.materiale}</span>` : ''}
+      ${p.finitura ? `<span class="tag tag-materiale">${p.finitura}</span>` : ''}
+      ${p.taglia ? `<span class="tag tag-taglia">${p.taglia === 'S' ? 'Small' : p.taglia === 'M' ? 'Regular' : p.taglia === 'L' ? 'Large' : 'XL'}</span>` : ''}
+      ${p.stato ? `<span class="tag ${statoClass}">${p.stato}</span>` : ''}
+    </div>
+    <div class="detail-grid">
+      ${p.anno ? `<div class="detail-cell"><div class="detail-cell-label">Anno</div><div class="detail-cell-value">${p.anno}</div></div>` : ''}
+      ${p.prezzo ? `<div class="detail-cell"><div class="detail-cell-label">Valore</div><div class="detail-cell-value">€${p.prezzo}</div></div>` : ''}
+      ${p.provenienza ? `<div class="detail-cell"><div class="detail-cell-label">Provenienza</div><div class="detail-cell-value" style="font-size:13px">${p.provenienza}</div></div>` : ''}
+    </div>
+    ${p.note ? `<div class="detail-notes">${p.note}</div>` : ''}
+    <div class="detail-actions">
+      <button class="btn-edit" onclick="closeModal('detailModal'); openEditModal('${p.id}')">✏ Modifica</button>
+      <button class="btn-delete" onclick="closeModal('detailModal'); confirmDelete('${p.id}')">🗑</button>
+    </div>
+  `;
+  openModal('detailModal');
+}
+
+// ═══════════════════════════════════════════
+//  ADD / EDIT
+// ═══════════════════════════════════════════
+function openAddModal() {
+  currentEditId = null;
+  photoData = null;
+  document.getElementById('modalTitle').textContent = 'Nuova Pipa';
+  document.getElementById('deleteBtn').style.display = 'none';
+  clearForm();
+  document.getElementById('photoUpload').innerHTML = `
+    <div class="photo-upload-icon">📷</div>
+    <div class="photo-upload-text">Tocca per scattare o scegliere</div>
+    <input type="file" id="photoInput" accept="image/*" onchange="handlePhoto(event)" style="display:none">
+  `;
+  openModal('addModal');
+}
+
+function openEditModal(id) {
+  const p = pipes.find(x => x.id === id);
+  if (!p) return;
+  currentEditId = id;
+  photoData = p.foto || null;
+  document.getElementById('modalTitle').textContent = 'Modifica Pipa';
+  document.getElementById('deleteBtn').style.display = 'block';
+
+  document.getElementById('f_nome').value = p.nome || '';
+  document.getElementById('f_marca').value = p.marca || '';
+  document.getElementById('f_modello').value = p.modello || '';
+  document.getElementById('f_forma').value = p.forma || '';
+  document.getElementById('f_materiale').value = p.materiale || '';
+  document.getElementById('f_finitura').value = p.finitura || '';
+  document.getElementById('f_taglia').value = p.taglia || '';
+  document.getElementById('f_stato').value = p.stato || 'Attiva';
+  document.getElementById('f_anno').value = p.anno || '';
+  document.getElementById('f_provenienza').value = p.provenienza || '';
+  document.getElementById('f_prezzo').value = p.prezzo || '';
+  document.getElementById('f_note').value = p.note || '';
+  setRating(p.rating || 0);
+
+  const pu = document.getElementById('photoUpload');
+  if (p.foto) {
+    pu.innerHTML = `<img src="${p.foto}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+      <input type="file" id="photoInput" accept="image/*" onchange="handlePhoto(event)" style="position:absolute;inset:0;opacity:0;cursor:pointer">`;
+  } else {
+    pu.innerHTML = `<div class="photo-upload-icon">📷</div>
+      <div class="photo-upload-text">Tocca per scattare o scegliere</div>
+      <input type="file" id="photoInput" accept="image/*" onchange="handlePhoto(event)" style="display:none">`;
+  }
+  openModal('addModal');
+}
+
+function clearForm() {
+  ['f_nome','f_marca','f_modello','f_forma','f_materiale','f_finitura','f_taglia','f_anno','f_provenienza','f_prezzo','f_note'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('f_stato').value = 'Attiva';
+  setRating(0);
+}
+
+function handlePhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    photoData = e.target.result;
+    document.getElementById('photoUpload').innerHTML = `
+      <img src="${photoData}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+      <input type="file" id="photoInput" accept="image/*" onchange="handlePhoto(event)" style="position:absolute;inset:0;opacity:0;cursor:pointer">
+    `;
+  };
+  reader.readAsDataURL(file);
+}
+
+function setRating(n) {
+  currentRating = n;
+  document.querySelectorAll('.rating-star').forEach((s, i) => {
+    s.classList.toggle('active', i < n);
+  });
+}
+
+function savePipe() {
+  const nome = document.getElementById('f_nome').value.trim();
+  const marca = document.getElementById('f_marca').value.trim();
+  if (!nome && !marca) { showToast('Inserisci almeno un nome o una marca'); return; }
+
+  const pipe = {
+    id: currentEditId || 'p_' + Date.now(),
+    nome: document.getElementById('f_nome').value.trim(),
+    marca: document.getElementById('f_marca').value.trim(),
+    modello: document.getElementById('f_modello').value.trim(),
+    forma: document.getElementById('f_forma').value,
+    materiale: document.getElementById('f_materiale').value,
+    finitura: document.getElementById('f_finitura').value,
+    taglia: document.getElementById('f_taglia').value,
+    stato: document.getElementById('f_stato').value,
+    anno: document.getElementById('f_anno').value || null,
+    provenienza: document.getElementById('f_provenienza').value.trim(),
+    prezzo: parseFloat(document.getElementById('f_prezzo').value) || null,
+    rating: currentRating,
+    note: document.getElementById('f_note').value.trim(),
+    foto: photoData,
+    creato: currentEditId ? pipes.find(p => p.id === currentEditId)?.creato : new Date().toISOString(),
+    modificato: new Date().toISOString()
+  };
+
+  if (currentEditId) {
+    pipes = pipes.map(p => p.id === currentEditId ? pipe : p);
+    showToast('Pipa aggiornata ✓');
+  } else {
+    pipes.unshift(pipe);
+    showToast('Pipa aggiunta alla collezione ✓');
+  }
+  save();
+  closeModal('addModal');
+  renderAll();
+}
+
+function confirmDelete(id) {
+  if (confirm('Rimuovere questa pipa dalla collezione?')) {
+    pipes = pipes.filter(p => p.id !== id);
+    save();
+    renderAll();
+    showToast('Pipa rimossa');
+  }
+}
+
+function deletePipe() {
+  if (currentEditId) confirmDelete(currentEditId);
+  closeModal('addModal');
+}
+
+// ═══════════════════════════════════════════
+//  AI ANALYZE
+// ═══════════════════════════════════════════
+async function analyzeWithAI() {
+  if (!photoData) { showToast('Prima carica una foto'); return; }
+  
+  const btn = document.getElementById('aiBtn');
+  const spinner = document.getElementById('aiSpinner');
+  const btnText = document.getElementById('aiBtnText');
+  
+  spinner.style.display = 'block';
+  btnText.textContent = 'Analisi in corso…';
+  btn.style.pointerEvents = 'none';
+
+  try {
+    const base64 = photoData.split(',')[1];
+    const mediaType = photoData.split(';')[0].split(':')[1];
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: { type: 'base64', media_type: mediaType, data: base64 }
+            },
+            {
+              type: 'text',
+              text: `Sei un esperto di pipe da tabacco con decenni di esperienza. Analizza questa foto di una pipa e fornisci una scheda tecnica in formato JSON con questi campi esatti (usa stringa vuota se non deducibile dalla foto):
+{
+  "nome": "suggerimento di nome evocativo basato sull'aspetto",
+  "marca": "marca se riconoscibile o stringa vuota",
+  "modello": "modello o serie se riconoscibile o stringa vuota",
+  "forma": "una tra: Billiard, Dublin, Apple, Bulldog, Bent, Calabash, Churchwarden, Canadian, Poker, Liverpool, Volcano, Freehand, Altra",
+  "materiale": "uno tra: Briar, Meerschaum, Corncob, Argilla, Altro",
+  "finitura": "una tra: Liscia, Sabbiata, Rusticated, Naturale, Colorata",
+  "taglia": "una tra: S, M, L, XL",
+  "note": "breve descrizione del carattere visivo della pipa, 1-2 frasi"
+}
+Rispondi SOLO con il JSON, nessun altro testo.`
+            }
+          ]
+        }]
+      })
+    });
+
+    const data = await response.json();
+    const text = data.content?.find(c => c.type === 'text')?.text || '';
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+
+    // Popola i campi
+    if (parsed.nome) document.getElementById('f_nome').value = parsed.nome;
+    if (parsed.marca) document.getElementById('f_marca').value = parsed.marca;
+    if (parsed.modello) document.getElementById('f_modello').value = parsed.modello;
+    if (parsed.forma) document.getElementById('f_forma').value = parsed.forma;
+    if (parsed.materiale) document.getElementById('f_materiale').value = parsed.materiale;
+    if (parsed.finitura) document.getElementById('f_finitura').value = parsed.finitura;
+    if (parsed.taglia) document.getElementById('f_taglia').value = parsed.taglia;
+    if (parsed.note) document.getElementById('f_note').value = parsed.note;
+
+    showToast('✦ Scheda compilata da Claude — verifica e correggi');
+
+  } catch(e) {
+    console.error(e);
+    showToast('Errore analisi — compila manualmente');
+  } finally {
+    spinner.style.display = 'none';
+    btnText.textContent = '✦ Analizza con Claude';
+    btn.style.pointerEvents = 'auto';
+  }
+}
+
+// ═══════════════════════════════════════════
+//  FILTERS & SEARCH
+// ═══════════════════════════════════════════
+function filterPipe() { renderGrid(); }
+
+function toggleFilters() {
+  const chips = document.getElementById('filterChips');
+  const btn = document.getElementById('filterBtn');
+  const visible = chips.style.display !== 'none';
+  chips.style.display = visible ? 'none' : 'flex';
+  btn.classList.toggle('active', !visible);
+}
+
+function setFilter(val, el) {
+  currentFilter = val;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderGrid();
+}
+
+// ═══════════════════════════════════════════
+//  MODAL UTILS
+// ═══════════════════════════════════════════
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ═══════════════════════════════════════════
+//  MISC
+// ═══════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function exportData() {
+  const json = JSON.stringify(pipes, null, 2);
+  const blob = new Blob([json], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'PICOS_pipe_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  showToast('Dati esportati ✓');
+}
+
+function toggleView() {
+  const grid = document.getElementById('pipeGrid');
+  const isTwo = grid.style.gridTemplateColumns !== '1fr';
+  grid.style.gridTemplateColumns = isTwo ? '1fr' : '1fr 1fr';
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    t.classList.toggle('active', ['pipe','tabacchi','abbinamenti','sessioni'][i] === tab);
+  });
+  if (tab !== 'pipe') showToast('Modulo in sviluppo — prossimamente');
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) closeModal(overlay.id);
+  });
+});
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+load();
+renderAll();
+</script>
+</body>
+</html>
